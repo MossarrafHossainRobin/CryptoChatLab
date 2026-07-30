@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS and editors
+.DS_Store
+.vscode/
+.idea/
+
+# Generated archives
+*.zip
+*.tar
+*.gz
+
+# Firebase
+.firebase/
+
+# Temporary files
+tmp/
+temp/
