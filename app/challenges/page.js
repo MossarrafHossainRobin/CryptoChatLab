@@ -1,6 +1,11 @@
-import AppShell from "@/components/layout/AppShell";
-import ChallengeBoard from "@/components/learn/ChallengeBoard";
+import ChallengeBoard from "@/components/challenges/ChallengeBoard";
+
+export const metadata = {
+  title: "Cryptography Challenges",
+  description:
+    "Solve encryption and decryption challenges and test your cryptography knowledge.",
+};
 
 export default function ChallengesPage() {
-  return <AppShell title="Cryptography Challenges" subtitle="Decrypt intercepted messages and earn mastery points"><ChallengeBoard /></AppShell>;
+  return <ChallengeBoard />;
 }

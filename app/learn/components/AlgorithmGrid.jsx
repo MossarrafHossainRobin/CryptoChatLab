@@ -1,0 +1,1 @@
+import AlgorithmCard from "./AlgorithmCard";export default function AlgorithmGrid({algorithms}){return <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{algorithms.map((a,i)=><AlgorithmCard key={a.id} algorithm={a} index={i}/>)}</div>}

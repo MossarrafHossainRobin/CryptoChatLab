@@ -5,14 +5,14 @@ import PublicCryptoBot from "@/components/home/PublicCryptoBot";
 
 const cards = [
   { icon: BookOpen, title: "Learn visually", text: "Understand classical and modern cryptography through clear explanations.", href: "/learn" },
-  { icon: FlaskConical, title: "Test algorithms", text: "Encrypt, decrypt and inspect every transformation step in JavaScript.", href: "/lab" },
+  { icon: FlaskConical, title: "Test algorithms", text: "Encrypt, decrypt and inspect every transformation step in JavaScript.", href: "/algorithm" },
   { icon: Trophy, title: "Solve challenges", text: "Practice with structured tasks and save progress after signing in.", href: "/challenges" }
 ];
 
 export default function HomeSections() {
   return <div className="home-stack">
     <section className="hero-section home-section">
-      <div><span className="eyebrow">Secure learning made visual</span><h1>Learn cryptography by seeing every message move.</h1><p>Explore algorithms, experiment with encryption and chat in a clean Messenger-style learning environment.</p><div className="hero-actions"><Link href="/lab" className="primary-button">Open Algorithm Lab <ArrowRight size={18}/></Link><Link href="/learn" className="secondary-button">Start Learning</Link></div></div>
+      <div><span className="eyebrow">Secure learning made visual</span><h1>Learn cryptography by seeing every message move.</h1><p>Explore algorithms, experiment with encryption and chat in a clean Messenger-style learning environment.</p><div className="hero-actions"><Link href="/algorithm" className="primary-button">Explore Algorithms <ArrowRight size={18}/></Link><Link href="/learn" className="secondary-button">Start Learning</Link></div></div>
       <div className="hero-shield"><ShieldCheck size={78}/><span>Protected</span></div>
     </section>
 

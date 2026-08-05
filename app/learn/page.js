@@ -1,6 +1,1 @@
-import AppShell from "@/components/layout/AppShell";
-import LearningDashboard from "@/components/learn/LearningDashboard";
-
-export default function LearnPage() {
-  return <AppShell title="Learning Path" subtitle="Theory, examples and guided algorithm practice"><LearningDashboard /></AppShell>;
-}
+import LearnLanding from"./components/LearnLanding";export const metadata={title:"Learn Cryptography",description:"Browse cryptography algorithms and study each topic with animated simulations."};export default function LearnPage(){return <LearnLanding/>}

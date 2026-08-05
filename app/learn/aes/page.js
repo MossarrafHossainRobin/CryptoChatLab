@@ -1,0 +1,1 @@
+import AlgorithmTopicPage from"../components/AlgorithmTopicPage";import{getLearnAlgorithm}from"../data/algorithms";const algorithm=getLearnAlgorithm("aes");export const metadata={title:algorithm?.name||"Cryptography Lesson",description:algorithm?.summary||"Interactive cryptography lesson."};export default function Page(){return <AlgorithmTopicPage algorithmId="aes"/>}
