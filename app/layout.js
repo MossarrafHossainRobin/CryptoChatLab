@@ -7,11 +7,11 @@ import { AuthProvider } from "@/contexts/AuthContext";
 
 export const metadata = {
   title: {
-    default: "CryptoChat Lab",
-    template: "%s | CryptoChat Lab",
+    default: "CipherLab",
+    template: "%s | CipherLab",
   },
   description:
-    "Interactive cryptography learning, simulation and real-time encrypted messaging platform.",
+    "Interactive Cryptography Learning Platform",
 };
 
 export const viewport = {

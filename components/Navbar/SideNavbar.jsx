@@ -33,7 +33,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { learnAlgorithms } from "@/app/learn/data/algorithms";
 
 const SEARCH_HISTORY_KEY =
-  "cryptochat-sidebar-search-history";
+  "cipherlab-sidebar-search-history";
 
 const navigationItems = [
   {
@@ -126,11 +126,11 @@ function BrandLogo({
         justify-center
         rounded-2xl
         bg-gradient-to-br
-        from-green-600
-        to-green-800
+        from-blue-500
+        to-blue-700
         text-white
         shadow-md
-        shadow-green-700/20
+        shadow-blue-500/20
 
         ${
           large
@@ -154,9 +154,9 @@ function BrandLogo({
           justify-center
           rounded-full
           bg-white
-          text-green-700
+          text-blue-700
           ring-2
-          ring-green-700
+          ring-blue-700
 
           ${
             large
@@ -187,7 +187,7 @@ function UserAvatar({ user }) {
           shrink-0
           rounded-xl
           border
-          border-green-100
+          border-blue-100
           object-cover
           shadow-sm
         "
@@ -205,7 +205,7 @@ function UserAvatar({ user }) {
         items-center
         justify-center
         rounded-xl
-        bg-green-700
+        bg-blue-600
         text-xs
         font-black
         text-white
@@ -331,7 +331,7 @@ function InstantTooltip({
             className="
               whitespace-nowrap
               rounded-lg
-              bg-green-900
+              bg-blue-900
               px-3
               py-2
               text-xs
@@ -351,7 +351,7 @@ function InstantTooltip({
                 w-2
                 -translate-y-1/2
                 rotate-45
-                bg-green-900
+                bg-blue-900
               "
             />
           </span>,
@@ -400,6 +400,9 @@ export default function SideNavbar({
 
   const [recentSearches, setRecentSearches] =
     useState([]);
+
+  // Hide sidebar on chat page
+  const isChatPage = pathname === "/chat" || pathname.startsWith("/chat/");
 
   useEffect(() => {
     try {
@@ -641,6 +644,11 @@ export default function SideNavbar({
     }
   }
 
+  // Don't render sidebar on chat page
+  if (isChatPage) {
+    return null;
+  }
+
   return (
     <>
       {mobileOpen && (
@@ -669,9 +677,9 @@ export default function SideNavbar({
           flex-col
           overflow-visible
           border-r
-          border-green-100
+          border-blue-100
           bg-white
-          shadow-[8px_0_32px_rgba(20,83,45,0.08)]
+          shadow-[8px_0_32px_rgba(30,64,175,0.08)]
           transition-[width,transform]
           duration-300
           ease-[cubic-bezier(0.4,0,0.2,1)]
@@ -699,7 +707,7 @@ export default function SideNavbar({
             shrink-0
             items-center
             border-b
-            border-green-100
+            border-blue-100
             bg-white
             px-4
           "
@@ -710,7 +718,7 @@ export default function SideNavbar({
             <Link
               href="/"
               onClick={onCloseMobile}
-              aria-label="Go to CryptoChat home"
+              aria-label="Go to CipherLab home"
               className="
                 group
                 hidden
@@ -744,7 +752,7 @@ export default function SideNavbar({
                     text-black
                   "
                 >
-                  CryptoChat
+                  CipherLab
                 </span>
 
                 <span
@@ -757,7 +765,7 @@ export default function SideNavbar({
                     uppercase
                     leading-4
                     tracking-[0.07em]
-                    text-green-700
+                    text-blue-600
                   "
                 >
                   Cryptography Learning Lab
@@ -784,15 +792,15 @@ export default function SideNavbar({
                 justify-center
                 rounded-xl
                 border
-                border-green-100
+                border-blue-100
                 bg-white
-                text-green-700
+                text-blue-600
                 shadow-sm
                 transition-all
                 duration-200
-                hover:border-green-300
-                hover:bg-green-50
-                hover:text-green-800
+                hover:border-blue-300
+                hover:bg-blue-50
+                hover:text-blue-700
                 hover:shadow-md
                 active:scale-95
                 lg:flex
@@ -823,15 +831,15 @@ export default function SideNavbar({
                   justify-center
                   rounded-2xl
                   border
-                  border-green-600
-                  bg-green-700
+                  border-blue-600
+                  bg-blue-600
                   text-white
                   shadow-md
-                  shadow-green-700/20
+                  shadow-blue-600/20
                   transition-all
                   duration-200
-                  hover:border-green-700
-                  hover:bg-green-800
+                  hover:border-blue-700
+                  hover:bg-blue-700
                   hover:shadow-lg
                   active:scale-95
                   lg:flex
@@ -847,7 +855,7 @@ export default function SideNavbar({
           <Link
             href="/"
             onClick={onCloseMobile}
-            aria-label="Go to CryptoChat home"
+            aria-label="Go to CipherLab home"
             className="
               flex
               min-w-0
@@ -862,7 +870,7 @@ export default function SideNavbar({
 
             <span className="min-w-0 flex-1 overflow-hidden">
               <span className="block whitespace-nowrap text-[17px] font-black text-black">
-                CryptoChat
+                CipherLab
               </span>
 
               <span
@@ -873,7 +881,7 @@ export default function SideNavbar({
                   font-bold
                   uppercase
                   tracking-[0.06em]
-                  text-green-700
+                  text-blue-600
                 "
               >
                 Cryptography Learning Lab
@@ -897,14 +905,14 @@ export default function SideNavbar({
               justify-center
               rounded-xl
               border
-              border-green-100
+              border-blue-100
               bg-white
               text-black
               transition
               duration-200
-              hover:border-green-300
-              hover:bg-green-50
-              hover:text-green-800
+              hover:border-blue-300
+              hover:bg-blue-50
+              hover:text-blue-700
               lg:hidden
             "
           >
@@ -933,14 +941,14 @@ export default function SideNavbar({
                     justify-center
                     rounded-xl
                     border
-                    border-green-100
+                    border-blue-100
                     bg-white
-                    text-green-700
+                    text-blue-600
                     transition-all
                     duration-200
-                    hover:border-green-300
-                    hover:bg-green-50
-                    hover:text-green-800
+                    hover:border-blue-300
+                    hover:bg-blue-50
+                    hover:text-blue-700
                     active:scale-95
                   "
                 >
@@ -958,19 +966,19 @@ export default function SideNavbar({
                 gap-2
                 rounded-xl
                 border
-                border-green-100
-                bg-green-50/60
+                border-blue-100
+                bg-blue-50/60
                 px-3
                 transition-all
                 duration-200
-                focus-within:border-green-500
+                focus-within:border-blue-500
                 focus-within:bg-white
-                focus-within:shadow-[0_0_0_3px_rgba(22,163,74,0.10)]
+                focus-within:shadow-[0_0_0_3px_rgba(37,99,235,0.10)]
               "
             >
               <Search
                 size={17}
-                className="shrink-0 text-green-700"
+                className="shrink-0 text-blue-600"
               />
 
               <input
@@ -1021,10 +1029,10 @@ export default function SideNavbar({
                     justify-center
                     rounded-full
                     border-0
-                    bg-green-700
+                    bg-blue-600
                     text-white
                     transition
-                    hover:bg-green-800
+                    hover:bg-blue-700
                   "
                 >
                   <X size={13} />
@@ -1046,10 +1054,10 @@ export default function SideNavbar({
                   overflow-y-auto
                   rounded-2xl
                   border
-                  border-green-100
+                  border-blue-100
                   bg-white
                   p-2
-                  shadow-[0_18px_50px_rgba(20,83,45,0.14)]
+                  shadow-[0_18px_50px_rgba(30,64,175,0.14)]
                 "
               >
                 {searchText.trim() ? (
@@ -1078,7 +1086,7 @@ export default function SideNavbar({
                               py-2.5
                               text-left
                               transition
-                              hover:bg-green-50
+                              hover:bg-blue-50
                             "
                           >
                             <span
@@ -1090,10 +1098,10 @@ export default function SideNavbar({
                                 items-center
                                 justify-center
                                 rounded-lg
-                                bg-green-100
-                                text-green-700
+                                bg-blue-100
+                                text-blue-600
                                 transition
-                                group-hover:bg-green-700
+                                group-hover:bg-blue-600
                                 group-hover:text-white
                               "
                             >
@@ -1108,10 +1116,10 @@ export default function SideNavbar({
                               size={15}
                               className="
                                 shrink-0
-                                text-green-400
+                                text-blue-400
                                 transition-transform
                                 group-hover:translate-x-0.5
-                                group-hover:text-green-700
+                                group-hover:text-blue-600
                               "
                             />
                           </button>
@@ -1122,7 +1130,7 @@ export default function SideNavbar({
                     <div className="px-4 py-7 text-center">
                       <Search
                         size={22}
-                        className="mx-auto text-green-300"
+                        className="mx-auto text-blue-300"
                       />
 
                       <p className="mb-0 mt-2 text-sm font-semibold text-black/60">
@@ -1137,7 +1145,7 @@ export default function SideNavbar({
                       <span className="flex items-center gap-2 text-xs font-bold text-black/60">
                         <Clock3
                           size={14}
-                          className="text-green-700"
+                          className="text-blue-600"
                         />
                         Recent
                       </span>
@@ -1154,15 +1162,15 @@ export default function SideNavbar({
                           justify-center
                           rounded-lg
                           border
-                          border-green-100
+                          border-blue-100
                           bg-white
                           px-2
                           text-[10px]
                           font-bold
-                          text-green-700
+                          text-blue-600
                           transition
-                          hover:border-green-700
-                          hover:bg-green-700
+                          hover:border-blue-600
+                          hover:bg-blue-600
                           hover:text-white
                         "
                       >
@@ -1182,7 +1190,7 @@ export default function SideNavbar({
                               gap-2
                               rounded-xl
                               transition
-                              hover:bg-green-50
+                              hover:bg-blue-50
                             "
                           >
                             <button
@@ -1208,7 +1216,7 @@ export default function SideNavbar({
                             >
                               <Clock3
                                 size={15}
-                                className="shrink-0 text-green-600"
+                                className="shrink-0 text-blue-600"
                               />
 
                               <span className="min-w-0 flex-1 truncate text-sm font-semibold text-black">
@@ -1244,7 +1252,7 @@ export default function SideNavbar({
                                 bg-transparent
                                 text-black/35
                                 transition
-                                hover:bg-green-700
+                                hover:bg-blue-600
                                 hover:text-white
                               "
                             >
@@ -1259,7 +1267,7 @@ export default function SideNavbar({
                   <div className="px-4 py-6 text-center">
                     <KeyRound
                       size={22}
-                      className="mx-auto text-green-600"
+                      className="mx-auto text-blue-600"
                     />
 
                     <p className="mb-0 mt-2 text-sm font-semibold text-black/55">
@@ -1332,8 +1340,8 @@ export default function SideNavbar({
 
                       ${
                         active
-                          ? "bg-green-50 text-green-900"
-                          : "text-black/65 hover:bg-green-50 hover:text-green-900"
+                          ? "bg-blue-50 text-blue-900"
+                          : "text-black/65 hover:bg-blue-50 hover:text-blue-900"
                       }
                     `}
                   >
@@ -1345,7 +1353,7 @@ export default function SideNavbar({
                           h-6
                           w-1
                           rounded-r-full
-                          bg-green-700
+                          bg-blue-600
                         "
                       />
                     )}
@@ -1365,8 +1373,8 @@ export default function SideNavbar({
 
                         ${
                           active
-                            ? "bg-green-700 text-white shadow-sm shadow-green-700/20"
-                            : "bg-white text-green-700 ring-1 ring-green-100 group-hover:bg-green-100"
+                            ? "bg-blue-600 text-white shadow-sm shadow-blue-600/20"
+                            : "bg-white text-blue-600 ring-1 ring-blue-100 group-hover:bg-blue-100"
                         }
                       `}
                     >
@@ -1381,7 +1389,7 @@ export default function SideNavbar({
                             h-2
                             w-2
                             rounded-full
-                            bg-green-600
+                            bg-blue-500
                             ring-2
                             ring-white
                           "
@@ -1438,7 +1446,7 @@ export default function SideNavbar({
             relative
             shrink-0
             border-t
-            border-green-100
+            border-blue-100
             bg-white
             p-3
           "
@@ -1460,10 +1468,10 @@ export default function SideNavbar({
                       justify-center
                       rounded-xl
                       border-0
-                      bg-green-50
+                      bg-blue-50
                       p-1
                       transition
-                      hover:bg-green-100
+                      hover:bg-blue-100
                     "
                     aria-label="Open profile menu"
                   >
@@ -1489,13 +1497,13 @@ export default function SideNavbar({
                     gap-3
                     rounded-xl
                     border
-                    border-green-100
-                    bg-green-50/60
+                    border-blue-100
+                    bg-blue-50/60
                     p-2.5
                     text-left
                     transition-all
                     duration-200
-                    hover:border-green-300
+                    hover:border-blue-300
                     hover:bg-white
                     hover:shadow-sm
                   "
@@ -1507,8 +1515,8 @@ export default function SideNavbar({
                       {getDisplayName(user)}
                     </span>
 
-                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-green-700">
-                      <span className="h-2 w-2 rounded-full bg-green-600" />
+                    <span className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-600">
+                      <span className="h-2 w-2 rounded-full bg-blue-500" />
                       Student
                     </span>
                   </span>
@@ -1516,7 +1524,7 @@ export default function SideNavbar({
                   <ChevronRight
                     size={16}
                     className={`
-                      text-green-700
+                      text-blue-600
                       transition-transform
                       duration-200
 
@@ -1540,10 +1548,10 @@ export default function SideNavbar({
                       overflow-hidden
                       rounded-2xl
                       border
-                      border-green-100
+                      border-blue-100
                       bg-white
                       p-1.5
-                      shadow-[0_18px_45px_rgba(20,83,45,0.16)]
+                      shadow-[0_18px_45px_rgba(30,64,175,0.16)]
                     "
                   >
                     <Link
@@ -1561,15 +1569,15 @@ export default function SideNavbar({
                         font-bold
                         text-black
                         transition
-                        hover:bg-green-50
-                        hover:text-green-800
+                        hover:bg-blue-50
+                        hover:text-blue-700
                       "
                     >
                       <UserRound size={17} />
                       Profile
                     </Link>
 
-                    <div className="my-1 border-t border-green-100" />
+                    <div className="my-1 border-t border-blue-100" />
 
                     <button
                       type="button"
@@ -1587,9 +1595,9 @@ export default function SideNavbar({
                         text-left
                         text-sm
                         font-bold
-                        text-green-800
+                        text-blue-700
                         transition
-                        hover:bg-green-700
+                        hover:bg-blue-600
                         hover:text-white
                       "
                     >
@@ -1614,11 +1622,11 @@ export default function SideNavbar({
                       items-center
                       justify-center
                       rounded-xl
-                      bg-green-700
+                      bg-blue-600
                       text-decoration-none
                       text-white
                       transition
-                      hover:bg-green-800
+                      hover:bg-blue-700
                     "
                   >
                     <LogIn size={18} />
@@ -1636,14 +1644,14 @@ export default function SideNavbar({
                   justify-center
                   gap-2
                   rounded-xl
-                  bg-green-700
+                  bg-blue-600
                   px-4
                   text-decoration-none
                   text-sm
                   font-black
                   text-white
                   transition
-                  hover:bg-green-800
+                  hover:bg-blue-700
                 "
               >
                 <LogIn size={18} />
