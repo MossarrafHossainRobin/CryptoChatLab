@@ -1,536 +1,508 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo, useState } from "react";
-import {
-  CheckCircle2,
-  ChevronRight,
-  CircleAlert,
-  KeyRound,
-  Lightbulb,
-  LockKeyhole,
-  RefreshCcw,
-  ShieldCheck,
-  Trophy,
-  XCircle,
-} from "lucide-react";
-import {
-  doc,
-  serverTimestamp,
-  setDoc,
-} from "firebase/firestore";
-
+import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { db } from "@/lib/firebase";
+import {
+  doc,
+  onSnapshot,
+  updateDoc,
+  increment,
+  arrayUnion,
+} from "firebase/firestore";
+import {
+  ShieldCheck,
+  Trophy,
+  Lock,
+  CheckCircle2,
+  ArrowRight,
+  Lightbulb,
+  BookOpen,
+} from "lucide-react";
 
-const challengeData = [
-  {
-    id: "caesar-01",
-    title: "Caesar Cipher Decryption",
-    category: "Caesar Cipher",
-    level: "Beginner",
-    points: 10,
-    question:
-      "Decrypt the ciphertext KHOOR using Caesar Cipher with key 3.",
-    answer: "HELLO",
-    hint: "Move every ciphertext letter three positions backward.",
-  },
-  {
-    id: "vigenere-01",
-    title: "Vigenère Cipher",
-    category: "Vigenère Cipher",
-    level: "Intermediate",
-    points: 20,
-    question:
-      "Decrypt RIJVS using the Vigenère key KEY.",
-    answer: "HELLO",
-    hint: "Repeat the key and subtract each key-letter position.",
-  },
-  {
-    id: "affine-01",
-    title: "Affine Cipher Calculation",
-    category: "Affine Cipher",
-    level: "Intermediate",
-    points: 25,
-    question:
-      "Using E(x) = (5x + 8) mod 26, encrypt the letter H.",
-    answer: "R",
-    hint: "H has position 7 when A = 0.",
-  },
-  {
-    id: "rail-fence-01",
-    title: "Rail Fence Reconstruction",
-    category: "Rail Fence Cipher",
-    level: "Intermediate",
-    points: 25,
-    question:
-      "Decrypt HLOEL using a 2-rail Rail Fence Cipher.",
-    answer: "HELLO",
-    hint: "Place the first half on rail one and the second half on rail two.",
-  },
-  {
-    id: "playfair-01",
-    title: "Playfair Preparation",
-    category: "Playfair Cipher",
-    level: "Advanced",
-    points: 30,
-    question:
-      "Prepare the plaintext BALLOON into Playfair digraphs. Write without spaces.",
-    answer: "BALXLOON",
-    hint: "Insert X between repeated letters in the same pair.",
-  },
-  {
-    id: "rsa-01",
-    title: "RSA Public Key",
-    category: "RSA",
-    level: "Advanced",
-    points: 40,
-    question:
-      "If p = 3 and q = 11, what is n in RSA?",
-    answer: "33",
-    hint: "Calculate n = p × q.",
-  },
-];
+/* ------------------------- Utility Functions for Algorithms ------------------------- */
 
-function normalizeAnswer(value) {
-  return String(value || "")
-    .trim()
-    .replace(/\s+/g, "")
-    .toUpperCase();
+function normalizeText(text) {
+  return text.toUpperCase().replace(/[^A-Z]/g, "");
 }
 
-function LevelBadge({ level }) {
-  const classes = {
-    Beginner:
-      "border-green-200 bg-green-50 text-green-800",
-    Intermediate:
-      "border-amber-200 bg-amber-50 text-amber-800",
-    Advanced:
-      "border-black bg-black text-white",
-  };
-
-  return (
-    <span
-      className={`rounded-full border px-3 py-1 text-xs font-bold ${
-        classes[level] || classes.Beginner
-      }`}
-    >
-      {level}
-    </span>
+function caesarEncrypt(text, shift) {
+  shift = Number(shift) || 0;
+  return normalizeText(text).replace(/[A-Z]/g, (ch) =>
+    String.fromCharCode(((ch.charCodeAt(0) - 65 + shift) % 26) + 65)
   );
 }
 
+function caesarDecrypt(text, shift) {
+  shift = Number(shift) || 0;
+  return normalizeText(text).replace(/[A-Z]/g, (ch) =>
+    String.fromCharCode(((ch.charCodeAt(0) - 65 - shift + 26) % 26) + 65)
+  );
+}
+
+function vigenereEncrypt(text, key) {
+  const plain = normalizeText(text);
+  const k = normalizeText(key);
+  if (!plain || !k) return "";
+  let result = "";
+  for (let i = 0; i < plain.length; i++) {
+    const p = plain.charCodeAt(i) - 65;
+    const kv = k.charCodeAt(i % k.length) - 65;
+    result += String.fromCharCode(((p + kv) % 26) + 65);
+  }
+  return result;
+}
+
+function vigenereDecrypt(text, key) {
+  const cipher = normalizeText(text);
+  const k = normalizeText(key);
+  if (!cipher || !k) return "";
+  let result = "";
+  for (let i = 0; i < cipher.length; i++) {
+    const c = cipher.charCodeAt(i) - 65;
+    const kv = k.charCodeAt(i % k.length) - 65;
+    result += String.fromCharCode(((c - kv + 26) % 26) + 65);
+  }
+  return result;
+}
+
+function railFenceEncrypt(text, rails) {
+  const clean = normalizeText(text);
+  if (!clean || rails < 2) return clean;
+  const fence = Array.from({ length: rails }, () => []);
+  let row = 0, dir = 1;
+  for (const ch of clean) {
+    fence[row].push(ch);
+    row += dir;
+    if (row === rails - 1 || row === 0) dir *= -1;
+  }
+  return fence.flat().join("");
+}
+
+function railFenceDecrypt(text, rails) {
+  const clean = normalizeText(text);
+  if (!clean || rails < 2) return clean;
+  const len = clean.length;
+  const pattern = [];
+  let row = 0, dir = 1;
+  for (let i = 0; i < len; i++) {
+    pattern.push(row);
+    row += dir;
+    if (row === rails - 1 || row === 0) dir *= -1;
+  }
+  const counts = Array(rails).fill(0);
+  pattern.forEach((r) => counts[r]++);
+  const railsChars = [];
+  let idx = 0;
+  for (let r = 0; r < rails; r++) {
+    railsChars.push(clean.slice(idx, idx + counts[r]).split(""));
+    idx += counts[r];
+  }
+  let result = "";
+  row = 0; dir = 1;
+  for (let i = 0; i < len; i++) {
+    result += railsChars[row].shift();
+    row += dir;
+    if (row === rails - 1 || row === 0) dir *= -1;
+  }
+  return result;
+}
+
+function getColumnOrder(key) {
+  const cleanKey = normalizeText(key);
+  if (!cleanKey) return [];
+  return cleanKey
+    .split("")
+    .map((letter, idx) => ({ letter, idx }))
+    .sort((a, b) => a.letter.localeCompare(b.letter) || a.idx - b.idx)
+    .map((item) => item.idx);
+}
+
+function columnarEncrypt(text, key) {
+  const cleanText = normalizeText(text);
+  const cleanKey = normalizeText(key);
+  if (!cleanText || !cleanKey) return "";
+  const cols = cleanKey.length;
+  const rows = Math.ceil(cleanText.length / cols);
+  const padded = cleanText.padEnd(rows * cols, "X");
+  const matrix = [];
+  for (let r = 0; r < rows; r++) {
+    matrix.push(padded.slice(r * cols, (r + 1) * cols).split(""));
+  }
+  const order = getColumnOrder(cleanKey);
+  let result = "";
+  for (const col of order) {
+    for (let r = 0; r < rows; r++) {
+      result += matrix[r][col];
+    }
+  }
+  return result;
+}
+
+function columnarDecrypt(text, key) {
+  const cleanText = normalizeText(text);
+  const cleanKey = normalizeText(key);
+  if (!cleanText || !cleanKey) return "";
+  const cols = cleanKey.length;
+  const rows = Math.ceil(cleanText.length / cols);
+  const order = getColumnOrder(cleanKey);
+  const emptyCells = rows * cols - cleanText.length;
+  const colLengths = Array(cols).fill(rows);
+  for (let i = 0; i < emptyCells; i++) {
+    const pos = order.length - 1 - i;
+    if (pos >= 0) colLengths[order[pos]] = rows - 1;
+  }
+  const matrix = Array.from({ length: rows }, () => Array(cols).fill(""));
+  let idx = 0;
+  for (const col of order) {
+    for (let r = 0; r < colLengths[col]; r++) {
+      matrix[r][col] = cleanText[idx++];
+    }
+  }
+  return matrix.flat().join("");
+}
+
+/* ------------------------- Challenge Definitions ------------------------- */
+
+const challenges = [
+  {
+    id: "caesar-decrypt-1",
+    title: "Caesar Decryption",
+    description: "Decrypt the message using a Caesar cipher.",
+    algorithm: "caesar",
+    mode: "decrypt",
+    input: "KHOOR ZRUOG",
+    key: 3,
+    points: 10,
+    difficulty: "Beginner",
+    hint: "Shift each letter backward by the key.",
+  },
+  {
+    id: "caesar-encrypt-1",
+    title: "Caesar Encryption",
+    description: "Encrypt the message using a Caesar cipher.",
+    algorithm: "caesar",
+    mode: "encrypt",
+    input: "HELLO WORLD",
+    key: 5,
+    points: 10,
+    difficulty: "Beginner",
+    hint: "Shift each letter forward by the key.",
+  },
+  {
+    id: "vigenere-decrypt-1",
+    title: "Vigenère Decryption",
+    description: "Decrypt the ciphertext using the Vigenère cipher.",
+    algorithm: "vigenere",
+    mode: "decrypt",
+    input: "RIJVSUYVJN",
+    key: "KEY",
+    points: 15,
+    difficulty: "Intermediate",
+    hint: "Use the Vigenère square or formula with keyword KEY.",
+  },
+  {
+    id: "vigenere-encrypt-1",
+    title: "Vigenère Encryption",
+    description: "Encrypt the plaintext using the Vigenère cipher.",
+    algorithm: "vigenere",
+    mode: "encrypt",
+    input: "HELLOWORLD",
+    key: "CIPHER",
+    points: 15,
+    difficulty: "Intermediate",
+    hint: "Align the keyword repeatedly and add letter values.",
+  },
+  {
+    id: "railfence-decrypt-1",
+    title: "Rail Fence Decryption",
+    description: "Recover the plaintext from the rail fence cipher.",
+    algorithm: "railfence",
+    mode: "decrypt",
+    input: "HOLELWRDLO",
+    key: 3,
+    points: 15,
+    difficulty: "Intermediate",
+    hint: "Use 3 rails and read the zigzag pattern.",
+  },
+  {
+    id: "columnar-encrypt-1",
+    title: "Columnar Transposition",
+    description: "Encrypt the message using columnar transposition.",
+    algorithm: "columnar",
+    mode: "encrypt",
+    input: "ATTACKATDAWN",
+    key: "ZEBRAS",
+    points: 20,
+    difficulty: "Advanced",
+    hint: "Arrange letters into columns and read them in key order.",
+  },
+];
+
+/* ------------------------- Compute Expected Answer ------------------------- */
+
+function computeAnswer(challenge) {
+  switch (challenge.algorithm) {
+    case "caesar":
+      return challenge.mode === "encrypt"
+        ? caesarEncrypt(challenge.input, challenge.key)
+        : caesarDecrypt(challenge.input, challenge.key);
+    case "vigenere":
+      return challenge.mode === "encrypt"
+        ? vigenereEncrypt(challenge.input, challenge.key)
+        : vigenereDecrypt(challenge.input, challenge.key);
+    case "railfence":
+      return challenge.mode === "encrypt"
+        ? railFenceEncrypt(challenge.input, challenge.key)
+        : railFenceDecrypt(challenge.input, challenge.key);
+    case "columnar":
+      return challenge.mode === "encrypt"
+        ? columnarEncrypt(challenge.input, challenge.key)
+        : columnarDecrypt(challenge.input, challenge.key);
+    default:
+      return "";
+  }
+}
+
+/* ------------------------- Main Challenge Board ------------------------- */
+
 export default function ChallengeBoard() {
-  const { user, loading, authLoading } = useAuth();
-
-  const isAuthLoading = loading ?? authLoading ?? false;
-
+  const { user, loading } = useAuth();
+  const [progress, setProgress] = useState({
+    points: 0,
+    completedChallenges: [],
+  });
   const [answers, setAnswers] = useState({});
-  const [results, setResults] = useState({});
-  const [visibleHints, setVisibleHints] = useState({});
-  const [savingId, setSavingId] = useState("");
-  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState({});
+  const [toast, setToast] = useState(null);
 
-  const solvedCount = useMemo(() => {
-    return Object.values(results).filter(
-      (result) => result === "correct"
-    ).length;
-  }, [results]);
+  // Real‑time progress from Firestore
+  useEffect(() => {
+    if (!user) return;
+    const ref = doc(db, "userStates", user.uid);
+    const unsub = onSnapshot(ref, (snap) => {
+      if (snap.exists()) {
+        setProgress({
+          points: snap.data().points || 0,
+          completedChallenges: snap.data().completedChallenges || [],
+        });
+      }
+    });
+    return () => unsub();
+  }, [user]);
 
-  const earnedPoints = useMemo(() => {
-    return challengeData.reduce((total, challenge) => {
-      return results[challenge.id] === "correct"
-        ? total + challenge.points
-        : total;
-    }, 0);
-  }, [results]);
+  const showToast = (message, type = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 4000);
+  };
 
-  function updateAnswer(challengeId, value) {
-    setAnswers((current) => ({
-      ...current,
-      [challengeId]: value,
-    }));
+  const handleAnswerChange = (id, value) => {
+    setAnswers((prev) => ({ ...prev, [id]: value }));
+  };
 
-    setResults((current) => ({
-      ...current,
-      [challengeId]: undefined,
-    }));
-
-    setError("");
-  }
-
-  async function saveChallengeProgress(challenge) {
-    if (!user?.uid) return;
-
-    await setDoc(
-      doc(db, "challengeProgress", user.uid),
-      {
-        uid: user.uid,
-
-        completed: {
-          [challenge.id]: {
-            challengeId: challenge.id,
-            title: challenge.title,
-            category: challenge.category,
-            points: challenge.points,
-            completedAt: new Date().toISOString(),
-          },
-        },
-
-        lastCompletedChallenge: challenge.id,
-        lastActivityAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
-  }
-
-  async function checkAnswer(challenge) {
-    setError("");
-
+  const handleSubmit = async (challenge) => {
     if (!user) {
-      setError(
-        "You must log in before submitting answers and saving progress."
-      );
+      showToast("Please sign in to submit answers.", "danger");
+      return;
+    }
+    if (!answers[challenge.id]?.trim()) {
+      showToast("Please enter your answer.", "danger");
+      return;
+    }
+    const userAnswer = normalizeText(answers[challenge.id]);
+    const expected = computeAnswer(challenge);
+    if (userAnswer !== expected) {
+      showToast("Incorrect answer. Try again.", "danger");
       return;
     }
 
-    const submittedAnswer = normalizeAnswer(
-      answers[challenge.id]
-    );
-
-    if (!submittedAnswer) {
-      setResults((current) => ({
-        ...current,
-        [challenge.id]: "empty",
-      }));
-      return;
-    }
-
-    const correctAnswer = normalizeAnswer(
-      challenge.answer
-    );
-
-    if (submittedAnswer !== correctAnswer) {
-      setResults((current) => ({
-        ...current,
-        [challenge.id]: "incorrect",
-      }));
-      return;
-    }
-
-    setResults((current) => ({
-      ...current,
-      [challenge.id]: "correct",
-    }));
-
+    setSubmitting((prev) => ({ ...prev, [challenge.id]: true }));
     try {
-      setSavingId(challenge.id);
-      await saveChallengeProgress(challenge);
-    } catch (saveError) {
-      console.error(
-        "Challenge progress save error:",
-        saveError
-      );
-
-      setError(
-        saveError?.code === "permission-denied"
-          ? "Firestore denied progress saving. Check the challengeProgress rules."
-          : "The answer is correct, but progress could not be saved."
-      );
+      const ref = doc(db, "userStates", user.uid);
+      await updateDoc(ref, {
+        points: increment(challenge.points),
+        completedChallenges: arrayUnion(challenge.id),
+      });
+      showToast(`Correct! You earned ${challenge.points} points.`, "success");
+    } catch (error) {
+      console.error("Error updating progress:", error);
+      showToast("Failed to save progress. Please try again.", "danger");
     } finally {
-      setSavingId("");
+      setSubmitting((prev) => ({ ...prev, [challenge.id]: false }));
     }
-  }
+  };
 
-  function resetChallenges() {
-    setAnswers({});
-    setResults({});
-    setVisibleHints({});
-    setError("");
+  if (loading) {
+    return (
+      <div className="d-flex align-items-center justify-content-center min-vh-100 bg-light">
+        <div className="spinner-border text-primary" role="status">
+          <span className="visually-hidden">Loading...</span>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <main className="min-h-screen bg-white text-black">
-      <section className="border-bottom border-success-subtle bg-success text-white">
+    <div className="challenge-board bg-light min-vh-100">
+      {toast && (
+        <div
+          className="toast-notification"
+          style={{ position: "fixed", top: 20, right: 20, zIndex: 9999 }}
+        >
+          <div className={`alert alert-${toast.type} shadow-lg`}>{toast.message}</div>
+        </div>
+      )}
+
+      {/* Header */}
+      <section className="challenge-header">
         <div className="container py-5">
-          <div className="row align-items-center g-4">
-            <div className="col-lg-8">
-              <div className="mb-3 d-inline-flex align-items-center gap-2 rounded-pill bg-white bg-opacity-10 px-3 py-2 small fw-bold">
-                <Trophy size={17} />
-                Interactive practice
-              </div>
-
-              <h1 className="display-5 fw-bold">
-                Cryptography Challenges
-              </h1>
-
-              <p className="mb-0 mt-3 fs-5 text-white-50">
-                Solve encryption and decryption problems,
-                receive instant feedback and save your
-                learning progress.
-              </p>
-            </div>
-
-            <div className="col-lg-4">
-              <div className="rounded-4 border border-white border-opacity-25 bg-black bg-opacity-25 p-4">
-                <div className="row text-center">
-                  <div className="col-6">
-                    <p className="mb-1 small text-white-50">
-                      Solved
-                    </p>
-
-                    <p className="mb-0 fs-2 fw-bold">
-                      {solvedCount}/{challengeData.length}
-                    </p>
-                  </div>
-
-                  <div className="col-6 border-start border-white border-opacity-25">
-                    <p className="mb-1 small text-white-50">
-                      Points
-                    </p>
-
-                    <p className="mb-0 fs-2 fw-bold">
-                      {earnedPoints}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="container py-5">
-        {!isAuthLoading && !user && (
-          <div className="mb-4 rounded-4 border border-success-subtle bg-success-subtle p-4">
-            <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
-              <div className="d-flex align-items-start gap-3">
-                <div className="d-flex h-12 w-12 shrink-0 align-items-center justify-content-center rounded-circle bg-success text-white">
-                  <LockKeyhole size={23} />
-                </div>
-
-                <div>
-                  <h2 className="h5 fw-bold text-black">
-                    Login is required to submit
-                  </h2>
-
-                  <p className="mb-0 text-secondary">
-                    You may read every challenge without an
-                    account. Log in when you want to check an
-                    answer and save your progress.
-                  </p>
-                </div>
-              </div>
-
-              <Link
-                href="/login?redirect=/challenges"
-                className="btn btn-success d-inline-flex align-items-center justify-content-center gap-2 rounded-3 px-4 py-3 fw-bold"
-              >
-                One-tap login
-                <ChevronRight size={18} />
-              </Link>
-            </div>
-          </div>
-        )}
-
-        {error && (
-          <div
-            role="alert"
-            className="alert alert-danger d-flex align-items-center gap-2 rounded-3"
-          >
-            <CircleAlert size={20} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <div className="mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
-          <div>
-            <h2 className="mb-1 h3 fw-bold">
-              Available challenges
-            </h2>
-
-            <p className="mb-0 text-secondary">
-              Start with classical ciphers and continue to
-              modern cryptography.
+          <div className="text-center">
+            <Trophy size={48} className="text-white mb-3" />
+            <h1 className="display-4 fw-bold text-white">Cryptography Challenges</h1>
+            <p className="lead text-white-50">
+              Solve real cryptographic puzzles and earn points.
             </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={resetChallenges}
-            className="btn btn-outline-success d-inline-flex align-items-center gap-2 rounded-3 fw-bold"
-          >
-            <RefreshCcw size={17} />
-            Reset answers
-          </button>
-        </div>
-
-        <div className="row g-4">
-          {challengeData.map((challenge, index) => {
-            const result = results[challenge.id];
-            const hintVisible =
-              visibleHints[challenge.id];
-
-            return (
-              <div
-                key={challenge.id}
-                className="col-12 col-xl-6"
-              >
-                <article className="card h-100 overflow-hidden rounded-4 border-success-subtle shadow-sm">
-                  <div className="card-body p-4">
-                    <div className="mb-4 d-flex align-items-start justify-content-between gap-3">
-                      <div className="d-flex align-items-center gap-3">
-                        <div className="d-flex h-12 w-12 shrink-0 align-items-center justify-content-center rounded-3 bg-success text-white fw-bold">
-                          {index + 1}
-                        </div>
-
-                        <div>
-                          <p className="mb-1 small fw-bold text-success">
-                            {challenge.category}
-                          </p>
-
-                          <h3 className="mb-0 h5 fw-bold">
-                            {challenge.title}
-                          </h3>
-                        </div>
-                      </div>
-
-                      <LevelBadge
-                        level={challenge.level}
-                      />
-                    </div>
-
-                    <div className="mb-4 rounded-3 bg-success-subtle p-4">
-                      <p className="mb-0 fw-semibold">
-                        {challenge.question}
-                      </p>
-                    </div>
-
-                    <label
-                      htmlFor={`answer-${challenge.id}`}
-                      className="form-label d-flex align-items-center gap-2 fw-bold"
-                    >
-                      <KeyRound size={17} />
-                      Your answer
-                    </label>
-
-                    <input
-                      id={`answer-${challenge.id}`}
-                      type="text"
-                      value={answers[challenge.id] || ""}
-                      onChange={(event) =>
-                        updateAnswer(
-                          challenge.id,
-                          event.target.value
-                        )
-                      }
-                      placeholder="Enter your answer"
-                      className={`form-control form-control-lg rounded-3 ${
-                        result === "correct"
-                          ? "is-valid"
-                          : result === "incorrect" ||
-                              result === "empty"
-                            ? "is-invalid"
-                            : ""
-                      }`}
-                    />
-
-                    {result === "correct" && (
-                      <div className="valid-feedback d-flex align-items-center gap-2 fw-bold">
-                        <CheckCircle2 size={17} />
-                        Correct answer. Progress saved.
-                      </div>
-                    )}
-
-                    {result === "incorrect" && (
-                      <div className="invalid-feedback d-flex align-items-center gap-2 fw-bold">
-                        <XCircle size={17} />
-                        That answer is not correct. Try again.
-                      </div>
-                    )}
-
-                    {result === "empty" && (
-                      <div className="invalid-feedback">
-                        Enter an answer before checking.
-                      </div>
-                    )}
-
-                    {hintVisible && (
-                      <div className="mt-3 rounded-3 border border-warning-subtle bg-warning-subtle p-3">
-                        <div className="d-flex align-items-start gap-2">
-                          <Lightbulb
-                            size={19}
-                            className="mt-1 shrink-0 text-warning-emphasis"
-                          />
-
-                          <div>
-                            <p className="mb-1 fw-bold">
-                              Hint
-                            </p>
-
-                            <p className="mb-0 small">
-                              {challenge.hint}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="mt-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setVisibleHints((current) => ({
-                            ...current,
-                            [challenge.id]:
-                              !current[challenge.id],
-                          }))
-                        }
-                        className="btn btn-light d-inline-flex align-items-center gap-2 rounded-3 fw-bold"
-                      >
-                        <Lightbulb size={17} />
-
-                        {hintVisible
-                          ? "Hide hint"
-                          : "Show hint"}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          checkAnswer(challenge)
-                        }
-                        disabled={
-                          savingId === challenge.id ||
-                          isAuthLoading
-                        }
-                        className="btn btn-success d-inline-flex align-items-center gap-2 rounded-3 px-4 fw-bold"
-                      >
-                        <ShieldCheck size={18} />
-
-                        {savingId === challenge.id
-                          ? "Saving..."
-                          : "Check answer"}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="card-footer d-flex align-items-center justify-content-between border-success-subtle bg-white px-4 py-3">
-                    <span className="small text-secondary">
-                      Reward
-                    </span>
-
-                    <span className="fw-bold text-success">
-                      {challenge.points} points
-                    </span>
-                  </div>
-                </article>
+            {user && (
+              <div className="d-flex justify-content-center gap-3 mt-4">
+                <span className="badge bg-white text-primary p-2 px-4">
+                  Points: {progress.points}
+                </span>
+                <span className="badge bg-white text-success p-2 px-4">
+                  Solved: {progress.completedChallenges.length}/{challenges.length}
+                </span>
               </div>
-            );
-          })}
+            )}
+          </div>
         </div>
       </section>
-    </main>
+
+      {/* Challenge Grid */}
+      <div className="container py-4">
+        {!user ? (
+          <div className="card border-0 shadow-sm rounded-4 p-5 text-center">
+            <Lock size={32} className="text-muted mb-3" />
+            <h4 className="fw-bold">Sign In Required</h4>
+            <p className="text-muted">Please sign in to view and solve challenges.</p>
+            <a href="/login" className="btn btn-primary rounded-pill px-4">
+              Sign In
+            </a>
+          </div>
+        ) : (
+          <div className="row g-4">
+            {challenges.map((challenge, idx) => {
+              const solved = progress.completedChallenges.includes(challenge.id);
+              const expected = computeAnswer(challenge);
+              return (
+                <div key={challenge.id} className="col-md-6 col-lg-4">
+                  <div
+                    className={`card border-0 shadow-sm rounded-4 h-100 ${
+                      solved ? "bg-success bg-opacity-10" : ""
+                    }`}
+                  >
+                    <div className="card-body p-4 d-flex flex-column">
+                      <div className="d-flex justify-content-between align-items-start mb-3">
+                        <span
+                          className="rounded-3 p-2 text-white"
+                          style={{ background: "linear-gradient(135deg, #2563eb, #1e40af)" }}
+                        >
+                          <BookOpen size={20} />
+                        </span>
+                        <div className="text-end">
+                          <span className={`badge ${
+                            challenge.difficulty === "Beginner"
+                              ? "bg-success"
+                              : challenge.difficulty === "Intermediate"
+                              ? "bg-warning text-dark"
+                              : "bg-danger"
+                          }`}>
+                            {challenge.difficulty}
+                          </span>
+                        </div>
+                      </div>
+
+                      <h5 className="fw-bold mb-2">{challenge.title}</h5>
+                      <p className="text-muted small mb-3">{challenge.description}</p>
+
+                      <div className="bg-light rounded-3 p-3 mb-3">
+                        <div className="small text-muted mb-1">
+                          {challenge.mode === "encrypt" ? "Plaintext" : "Ciphertext"}
+                        </div>
+                        <div className="fw-bold text-break">{challenge.input}</div>
+                        <div className="small text-muted mt-2">Key: {challenge.key}</div>
+                      </div>
+
+                      {solved ? (
+                        <div className="text-center mt-auto">
+                          <CheckCircle2 size={24} className="text-success mb-2" />
+                          <span className="badge bg-success">Solved</span>
+                        </div>
+                      ) : (
+                        <div className="mt-auto">
+                          <label className="form-label small fw-semibold">Your Answer</label>
+                          <input
+                            type="text"
+                            className="form-control mb-3"
+                            placeholder="Enter plaintext or ciphertext"
+                            value={answers[challenge.id] || ""}
+                            onChange={(e) => handleAnswerChange(challenge.id, e.target.value)}
+                          />
+                          <button
+                            className="btn btn-primary w-100 rounded-pill fw-semibold"
+                            onClick={() => handleSubmit(challenge)}
+                            disabled={submitting[challenge.id]}
+                          >
+                            {submitting[challenge.id] ? (
+                              <span className="spinner-border spinner-border-sm me-2" role="status"></span>
+                            ) : (
+                              <ArrowRight size={16} className="me-2" />
+                            )}
+                            Submit
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <style jsx>{`
+        .challenge-header {
+          background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 40%, #2563eb 100%);
+          position: relative;
+          overflow: hidden;
+        }
+        .challenge-header::before {
+          content: '';
+          position: absolute;
+          width: 400px;
+          height: 400px;
+          background: rgba(255,255,255,0.05);
+          border-radius: 50%;
+          top: -100px;
+          right: -100px;
+        }
+        .challenge-header::after {
+          content: '';
+          position: absolute;
+          width: 300px;
+          height: 300px;
+          background: rgba(255,255,255,0.03);
+          border-radius: 50%;
+          bottom: -80px;
+          left: -80px;
+        }
+        .toast-notification {
+          animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+          from { transform: translateX(100%); opacity: 0; }
+          to { transform: translateX(0); opacity: 1; }
+        }
+      `}</style>
+    </div>
   );
 }
