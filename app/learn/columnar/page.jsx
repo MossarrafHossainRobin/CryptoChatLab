@@ -26,10 +26,9 @@ function normalizeText(text) {
 function getColumnOrder(key) {
   const cleanKey = normalizeText(key);
   if (!cleanKey) return [];
-  // Create array of letters with original index
   const keyLetters = cleanKey.split("").map((letter, idx) => ({ letter, idx }));
   // Stable sort by letter
-  keyLetters.sort((a, b) => a.letter.localeCompare(b.letter));
+  keyLetters.sort((a, b) => a.letter.localeCompare(b.letter) || a.idx - b.idx);
   return keyLetters.map(item => item.idx);
 }
 
@@ -56,25 +55,29 @@ function columnarEncrypt(plaintext, key) {
   const colOrder = getColumnOrder(cleanKey);
   const steps = [];
 
-  // Step 1: Show key and column order
+  // Step 0: Show key and column order
   steps.push({
     op: "key",
     desc: `Key: "${cleanKey}" — Column order: ${colOrder.map(i => cleanKey[i]).join(", ")}`,
     matrix: matrix.map(row => row.slice()),
     highlightCols: [],
-    ciphertext: "",
+    highlightRow: -1,
+    partialOutput: "",
+    outputLabel: "Ciphertext (partial)",
   });
 
-  // Step 2: Fill matrix row-wise
+  // Step 1: Fill matrix row-wise
   steps.push({
     op: "fill",
     desc: `Fill the matrix row-wise (${rows} rows × ${cols} columns). Padding with X if needed.`,
     matrix: matrix.map(row => row.slice()),
     highlightCols: [],
-    ciphertext: "",
+    highlightRow: -1,
+    partialOutput: "",
+    outputLabel: "Ciphertext (partial)",
   });
 
-  // Step 3: Read columns in order
+  // Now step through reading columns in sorted order
   let ciphertext = "";
   const readSteps = [];
   for (let i = 0; i < colOrder.length; i++) {
@@ -84,12 +87,19 @@ function columnarEncrypt(plaintext, key) {
       colChars.push(matrix[r][col]);
     }
     ciphertext += colChars.join("");
+
+    // Create a step for this column, highlighting the column and showing the new chunk
     readSteps.push({
       op: "readcol",
-      desc: `Read column ${col + 1} (${cleanKey[col]}): "${colChars.join("")}"`,
+      desc: `Read column ${col + 1} (${cleanKey[col]}): "${colChars.join("")}" — added to ciphertext`,
       matrix: matrix.map(row => row.slice()),
       highlightCols: colOrder.slice(0, i + 1),
-      ciphertext: ciphertext,
+      highlightRow: -1,
+      partialOutput: ciphertext,
+      outputLabel: "Ciphertext (partial)",
+      newChunk: colChars.join(""),
+      startPos: ciphertext.length - colChars.length + 1,
+      endPos: ciphertext.length,
     });
   }
   steps.push(...readSteps);
@@ -100,7 +110,9 @@ function columnarEncrypt(plaintext, key) {
     desc: "Final ciphertext obtained.",
     matrix: matrix.map(row => row.slice()),
     highlightCols: colOrder,
-    ciphertext: ciphertext,
+    highlightRow: -1,
+    partialOutput: ciphertext,
+    outputLabel: "Ciphertext",
   });
 
   return { ciphertext, steps };
@@ -121,27 +133,27 @@ function columnarDecrypt(ciphertext, key) {
   // Build empty matrix
   const matrix = Array.from({ length: rows }, () => Array(cols).fill(""));
 
-  // Distribute ciphertext into columns according to order
-  // Columns that come earlier in the order may get one extra character if there are empty cells at the end
+  // Determine column lengths (some columns might have one less char if padding was added)
   const colLengths = Array(cols).fill(rows);
-  // The last `emptyCells` columns in the sorted order (last positions) will have rows-1 characters
   for (let i = 0; i < emptyCells; i++) {
-    const pos = colOrder.length - 1 - i; // last positions in order
-    colLengths[colOrder[pos]] = rows - 1;
+    const pos = colOrder.length - 1 - i;
+    if (pos >= 0) colLengths[colOrder[pos]] = rows - 1;
   }
 
   const steps = [];
 
-  // Step 1: Show key and column order
+  // Step 0: Show key, column order, and column lengths
   steps.push({
     op: "key",
-    desc: `Key: "${cleanKey}" — Column order: ${colOrder.map(i => cleanKey[i]).join(", ")}`,
+    desc: `Key: "${cleanKey}" — Column order: ${colOrder.map(i => cleanKey[i]).join(", ")}. Column lengths: ${colOrder.map(i => colLengths[i]).join(", ")}`,
     matrix: matrix.map(row => row.slice()),
     highlightCols: [],
-    plaintext: "",
+    highlightRow: -1,
+    partialOutput: "",
+    outputLabel: "Plaintext (partial)",
   });
 
-  // Step 2: Fill columns with ciphertext
+  // Step 1: Distribute ciphertext into columns
   let idx = 0;
   for (let i = 0; i < colOrder.length; i++) {
     const col = colOrder[i];
@@ -152,13 +164,15 @@ function columnarDecrypt(ciphertext, key) {
   }
   steps.push({
     op: "fill",
-    desc: "Distribute ciphertext into columns according to order.",
+    desc: "Distribute ciphertext into columns according to column order.",
     matrix: matrix.map(row => row.slice()),
     highlightCols: [],
-    plaintext: "",
+    highlightRow: -1,
+    partialOutput: "",
+    outputLabel: "Plaintext (partial)",
   });
 
-  // Step 3: Read row-wise
+  // Step through reading rows
   let plaintext = "";
   const readSteps = [];
   for (let r = 0; r < rows; r++) {
@@ -166,10 +180,12 @@ function columnarDecrypt(ciphertext, key) {
     plaintext += rowChars.join("");
     readSteps.push({
       op: "readrow",
-      desc: `Read row ${r + 1}: "${rowChars.join("")}"`,
+      desc: `Read row ${r + 1}: "${rowChars.join("")}" — added to plaintext`,
       matrix: matrix.map(row => row.slice()),
+      highlightCols: [],
       highlightRow: r,
-      plaintext: plaintext,
+      partialOutput: plaintext,
+      outputLabel: "Plaintext (partial)",
     });
   }
   steps.push(...readSteps);
@@ -179,7 +195,10 @@ function columnarDecrypt(ciphertext, key) {
     op: "final",
     desc: "Final plaintext obtained.",
     matrix: matrix.map(row => row.slice()),
-    plaintext: plaintext,
+    highlightCols: [],
+    highlightRow: -1,
+    partialOutput: plaintext,
+    outputLabel: "Plaintext",
   });
 
   return { plaintext, steps };
@@ -253,7 +272,8 @@ export default function ColumnarTranspositionPage() {
 
   const steps = result.steps;
   const currentStep = steps[stepIndex] || steps[0];
-  const outputText = mode === "encrypt" ? result.ciphertext : result.plaintext;
+  const outputText = currentStep?.partialOutput ?? "";
+  const outputLabel = currentStep?.outputLabel ?? "Output";
 
   useEffect(() => {
     if (user) {
@@ -427,8 +447,20 @@ export default function ColumnarTranspositionPage() {
             />
 
             <div className="alert alert-info text-center fw-bold mt-3">
-              {mode === "encrypt" ? "Ciphertext" : "Plaintext"} : {outputText}
+              {outputLabel}: {outputText}
             </div>
+
+            {/* Numbering sequence indicator for read steps */}
+            {currentStep?.newChunk && (
+              <div className="text-center mt-2">
+                <span className="badge bg-primary">
+                  Added characters: {currentStep.newChunk}
+                </span>
+                <span className="ms-2 text-muted">
+                  Positions {currentStep.startPos}–{currentStep.endPos}
+                </span>
+              </div>
+            )}
 
             {/* Navigation */}
             <div className="d-flex justify-content-between mt-4">
