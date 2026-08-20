@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -21,10 +21,24 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // If already logged in, redirect to home
-  if (!loading && user) {
-    router.replace("/");
-    return null;
+  // Redirect if already logged in – using effect to avoid setState during render
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace("/");
+    }
+  }, [loading, user, router]);
+
+  // Show a simple spinner while loading or redirecting
+  if (loading || (!loading && user)) {
+    return (
+      <div className="d-flex align-items-center justify-content-center vh-100 bg-light">
+        <div className="text-center">
+          <div className="spinner-border text-primary" role="status">
+            <span className="visually-hidden">Loading...</span>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   const handleGoogleSignIn = async () => {
@@ -32,7 +46,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await signInWithGoogle();
-      router.replace("/"); // or use router.back() if from protected route
+      router.replace("/");
     } catch (err) {
       console.error("Google sign-in error:", err);
       setError(
@@ -83,7 +97,7 @@ export default function LoginPage() {
     <div className="login-page">
       <div className="container-fluid vh-100 p-0">
         <div className="row g-0 h-100">
-          {/* Left Branding Panel (hidden on small screens) */}
+          {/* Left Branding Panel */}
           <div className="col-lg-6 d-none d-lg-flex brand-panel">
             <div className="brand-content text-white p-5">
               <div className="brand-logo mb-4">
