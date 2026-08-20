@@ -1,8 +1,7 @@
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./globals.css";
 
-import NavbarLayout from "@/components/Navbar/NavbarLayout";
-import { AppStateProvider } from "@/contexts/AppStateContext";
+import NavbarLayout from "@/components/Navbar/page";
 import { AuthProvider } from "@/contexts/AuthContext";
 
 export const metadata = {
@@ -10,8 +9,7 @@ export const metadata = {
     default: "CipherLab",
     template: "%s | CipherLab",
   },
-  description:
-    "Interactive Cryptography Learning Platform",
+  description: "Interactive Cryptography Learning Platform",
 };
 
 export const viewport = {
@@ -22,17 +20,10 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html
-      lang="en"
-      data-scroll-behavior="smooth"
-    >
+    <html lang="en" data-scroll-behavior="smooth">
       <body className="min-h-screen bg-white text-black">
         <AuthProvider>
-          <AppStateProvider>
-            <NavbarLayout>
-              {children}
-            </NavbarLayout>
-          </AppStateProvider>
+          <NavbarLayout>{children}</NavbarLayout>
         </AuthProvider>
       </body>
     </html>
