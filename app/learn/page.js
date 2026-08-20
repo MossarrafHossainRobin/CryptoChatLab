@@ -54,13 +54,13 @@ const learnAlgorithms = [
     level: "Intermediate",
     summary: "Polyalphabetic substitution with keyword.",
   },
-  {
-    id: "columnar",
-    name: "Columnar Transposition Cipher",
-    category: "Classical",
-    level: "Intermediate",
-    summary: "Rearranges plaintext into columns based on a keyword.",
-  },
+{
+  id: "columnar",
+  name: "Columnar Transposition Cipher",
+  category: "Classical",
+  level: "Intermediate",
+  summary: "Rearranges plaintext into columns based on a keyword.",
+},
   // Advanced
   {
     id: "des",
