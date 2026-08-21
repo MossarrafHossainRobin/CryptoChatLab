@@ -10,7 +10,6 @@ import { db } from "@/lib/firebase";
 import {
   ShieldCheck,
   BookOpen,
-  Layers,
   Trophy,
   LogIn,
   LogOut,
@@ -18,12 +17,13 @@ import {
   ChevronDown,
   Settings,
   Home,
+  MessageCircle,
 } from "lucide-react";
 
 const navItems = [
   { label: "Home", href: "/", icon: Home },
   { label: "Learn", href: "/learn", icon: BookOpen },
-  { label: "Algorithms", href: "/algorithms", icon: Layers },
+  { label: "Chat", href: "/chat", icon: MessageCircle },
   { label: "Challenges", href: "/challenges", icon: Trophy },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
@@ -33,9 +33,6 @@ function isRouteActive(pathname, href) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/**
- * BrandLogo – acts as both brand identity and collapse toggle.
- */
 function BrandLogo({ collapsed, onToggle }) {
   return (
     <button
@@ -82,6 +79,16 @@ export default function NavbarLayout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userPoints, setUserPoints] = useState(0);
   const profileRef = useRef(null);
+
+  // Determine if current route is chat page
+  const isChatRoute = pathname.startsWith("/chat");
+
+  // Automatically collapse sidebar on chat page
+  useEffect(() => {
+    if (isChatRoute) {
+      setCollapsed(true);
+    }
+  }, [isChatRoute]);
 
   // Live listener for user points
   useEffect(() => {
@@ -152,6 +159,7 @@ export default function NavbarLayout({ children }) {
                   >
                     <Icon size={20} />
                     {item.label}
+                    {active && <span className="ms-auto badge bg-primary rounded-pill"></span>}
                   </Link>
                 );
               })}
@@ -176,7 +184,7 @@ export default function NavbarLayout({ children }) {
       </nav>
 
       {/* Main flex container */}
-      <div className="d-flex gap-3 align-items-start">
+      <div className="d-flex gap-3 align-items-stretch">
         {/* Desktop Sidebar */}
         <aside
           className={`
@@ -211,6 +219,7 @@ export default function NavbarLayout({ children }) {
                 >
                   <Icon size={20} />
                   {!collapsed && <span>{item.label}</span>}
+                  {active && !collapsed && <span className="ms-auto dot-indicator"></span>}
                 </Link>
               );
             })}
@@ -270,6 +279,7 @@ export default function NavbarLayout({ children }) {
           </div>
         </aside>
 
+        {/* Main content area */}
         <main
           className="flex-grow-1 bg-white shadow-sm rounded-4 overflow-hidden min-width-0"
           style={{ boxShadow: "0 10px 30px rgba(0,0,0,0.05)" }}
@@ -299,6 +309,13 @@ export default function NavbarLayout({ children }) {
         }
         .brand-text {
           opacity: 1;
+        }
+        .dot-indicator {
+          width: 8px;
+          height: 8px;
+          background: #2563eb;
+          border-radius: 50%;
+          flex-shrink: 0;
         }
         @media (max-width: 991.98px) {
           .app-wrapper {
